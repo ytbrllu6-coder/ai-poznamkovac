@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Poznámkovač z hodiny</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 700px; margin: 40px auto; padding: 20px; background: #f0f2f5; color: #333; }
+        h1 { color: #1a73e8; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .buttons { margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+        button { padding: 12px 20px; font-size: 16px; font-weight: bold; cursor: pointer; border: none; border-radius: 8px; transition: background 0.2s; }
+        #startBtn { background: #34a853; color: white; }
+        #stopBtn { background: #ea4335; color: white; }
+        #copyBtn { background: #1a73e8; color: white; }
+        #status { margin: 15px 0; font-size: 15px; font-weight: bold; color: #555; padding: 10px; background: #f8f9fa; border-radius: 6px; border-left: 4px solid #1a73e8; }
+        textarea { width: 100%; height: 350px; padding: 15px; font-size: 16px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; line-height: 1.5; resize: vertical; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>🎙️ AI Poznámkovač z hodiny</h1>
+        <p>Zapni nahrávanie a aplikácia začne prepisovať hovorený text do poznámok.</p>
+        
+        <div class="buttons">
+            <button id="startBtn">Začať nahrávať</button>
+            <button id="stopBtn" disabled>Zastaviť</button>
+            <button id="copyBtn">Kopírovať text</button>
+        </div>
+        
+        <div id="status">Stav: Pripravený na nahrávanie</div>
+        <textarea id="output" placeholder="Tu sa bude zobrazovať text z hodiny..."></textarea>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const output = document.getElementById('output');
+        const status = document.getElementById('status');
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (!SpeechRecognition) {
+            status.innerText = "Chyba: Tvoj prehliadač nepodporuje rozpoznávanie reči. Otvor to v Google Chrome.";
+            startBtn.disabled = true;
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'sk-SK'; 
+            recognition.continuous = true; 
+            recognition.interimResults = true; 
+
+            let finalTranscript = '';
+
+            recognition.onstart = () => {
+                status.innerText = "Stav: 🔴 Nahrávam a počúvam...";
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript + '. ';
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+                output.value = finalTranscript + interimTranscript;
+            };
+
+            recognition.onerror = (event) => {
+                status.innerText = "⚠️ Chyba nahrávania: " + event.error;
+            };
+
+            recognition.onend = () => {
+                status.innerText = "Stav: Zastavené.";
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            };
+
+            startBtn.onclick = () => {
+                finalTranscript = output.value ? output.value + ' ' : '';
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error(e);
+                }
+            };
+
+            stopBtn.onclick = () => {
+                recognition.stop();
+            };
+
+            copyBtn.onclick = () => {
+                output.select();
+                document.execCommand('copy');
+                alert("Poznámky boli skopírované!");
+            };
+        }
+    </script>
+</body>
+</html>
